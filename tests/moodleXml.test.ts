@@ -356,6 +356,15 @@ describe('glisser-déposer sur image', () => {
   })
 })
 
+describe('questions sans catégorie', () => {
+  it('restent sans catégorie après écriture puis relecture, même placées après une question classée', () => {
+    const a = newQuestion('multichoice', '$course$/top/Squat', 1)
+    const b = newQuestion('multichoice', '', 2)
+    const back = parseMoodleXml(serializeBank([a, b], [{ path: '$course$/top/Squat' }], () => ''), 'x.xml')
+    expect(back.questions.map((q) => q.category).sort()).toEqual(['', '$course$/top/Squat'])
+  })
+})
+
 describe('difficulté et temps', () => {
   it('lit un fichier de scores et résume un examen', async () => {
     const { parseScores, stats, statsLabel, fmtMin } = await import('../src/scores')

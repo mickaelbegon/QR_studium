@@ -40,7 +40,10 @@ it.skipIf(!process.env.QR_XML)('fichier Moodle XML valide pour l’application',
     } else if (q.type === 'matching') {
       const filled = q.subquestions.filter((s) => plain(s.rt.text).trim())
       detail = `${filled.length} paire(s), ${new Set(q.subquestions.map((s) => s.answer.trim()).filter(Boolean)).size} réponse(s) distincte(s)`
-      if (filled.length < 3) issues.push('error: moins de 3 paires')
+      // Règle de Moodle : au moins deux questions et trois réponses (les réponses seules servent de leurres).
+      const answers = new Set(q.subquestions.map((s) => s.answer.trim()).filter(Boolean)).size
+      if (filled.length < 2) issues.push('error: moins de 2 paires')
+      else if (answers < 3) issues.push('error: moins de 3 réponses')
       if (q.subquestions.some((s) => plain(s.rt.text).trim() && !s.answer.trim())) issues.push('error: une paire sans réponse')
     } else if (q.type === 'multichoice') {
       detail = `${q.answers.length} choix`

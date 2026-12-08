@@ -155,7 +155,10 @@ function categoryXml(c: Category, data: GetData): string {
 export function serializeBank(questions: Question[], categories: Category[], data: GetData): string {
   let s = `<?xml version="1.0" encoding="UTF-8"?>\n<quiz>\n`
   let current: string | null = null
-  for (const q of questions) {
+  // Dans Moodle XML, une catégorie vaut jusqu'à la suivante : les questions sans catégorie passent
+  // donc en tête, sinon elles seraient relues dans la catégorie de la question précédente.
+  const ordered = [...questions.filter((q) => !q.category), ...questions.filter((q) => q.category)]
+  for (const q of ordered) {
     if (q.category !== current) {
       current = q.category
       if (current) s += categoryXml(categories.find((c) => c.path === current) ?? { path: current }, data)
