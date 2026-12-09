@@ -11,6 +11,7 @@ import { type Report, type Suggestion, backupNotes, correctedCategory, exportRep
 import { DIRECTIONS, PERTINENCES, ReportView, ReviewBox, directionClass } from './ReviewPanel'
 import { ProposalBox, parseProposals } from './Proposals'
 import { LEVELS, levelInfo, levelOf, parseLevels, withLevel } from './levels'
+import { parseTagFile } from './tagFile'
 import { DIFFICULTY, parseScores, scoreLabel, stats, statsLabel } from './scores'
 import { useBank } from './store'
 import { tidyQuestion } from './tidy'
@@ -371,6 +372,22 @@ export default function App() {
           else if (confirm(`« ${f.name} » pose une étiquette de niveau sur ${n} question${n > 1 ? 's' : ''} (${rest}).\n\nCes étiquettes (niveau-sait, niveau-comprend…) seront exportées vers StudiUM. La version actuelle de chaque question reste dans son historique. Continuer ?`)) {
             await bank.applyUpdate(plan, `Niveau attribué depuis ${f.name}`)
             msgs.push(`« ${f.name} » : niveau attribué à ${n} question${n > 1 ? 's' : ''}`)
+          } else msgs.push(`« ${f.name} » : attribution annulée`)
+          continue
+        }
+        // Un fichier d'étiquettes : [{ cle, etiquette }]. Une seule étiquette par famille (« papier-… ») et par question.
+        const tagEntries = parseTagFile(await f.text())
+        if (tagEntries) {
+          const plan = bank.planTags(tagEntries)
+          const n = plan.updates.length
+          const rest = `${plan.same} déjà à jour` + (plan.unknown ? `, ${plan.unknown} sans correspondance` : '')
+          const kinds = [...new Set(tagEntries.map((e) => e.tag))].sort().join(', ')
+          if (!n) msgs.push(`« ${f.name} » : aucune étiquette à changer (${rest})`)
+          else if (confirm(`« ${f.name} » pose une étiquette (${kinds}) sur ${n} question${n > 1 ? 's' : ''} (${rest}).
+
+Ces étiquettes seront exportées vers StudiUM. La version actuelle de chaque question reste dans son historique. Continuer ?`)) {
+            await bank.applyUpdate(plan, `Étiquette posée depuis ${f.name}`)
+            msgs.push(`« ${f.name} » : étiquette posée sur ${n} question${n > 1 ? 's' : ''}`)
           } else msgs.push(`« ${f.name} » : attribution annulée`)
           continue
         }

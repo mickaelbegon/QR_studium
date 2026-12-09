@@ -1,7 +1,7 @@
 // Rapport d'analyse (JSON) accompagnant une banque : notes de révision par question,
 // défauts récurrents, lacunes et questions suggérées.
 // Le lien avec le XML se fait par l'étiquette « id-origine-<ID> » portée par chaque question.
-import type { Question, Review } from './model'
+import { type Question, type Review, emptyReview, qName } from './model'
 
 export interface ReportEntry {
   id_moodle_origine: number
@@ -94,6 +94,26 @@ export function applyReport(questions: Question[], data: ReportData): Question[]
     const status = !q.meta.status && e?.etat_application && states.includes(e.etat_application) ? (e.etat_application as Question['meta']['status']) : q.meta.status
     const note = !q.meta.note && typeof e?.note_privee === 'string' ? e.note_privee : q.meta.note
     changed.push({ ...q, meta: { ...q.meta, status, note, review } })
+  }
+  // Questions sans identifiant d'origine (« autres_questions » d'une sauvegarde) : leur note
+  // est rattachée par le titre, à condition qu'il soit unique dans la banque.
+  const others = Array.isArray(data.autres_questions) ? (data.autres_questions as { nom?: string; etat_application?: string | null; note_privee?: string | null; note_de_revision?: Review | null }[]) : []
+  if (others.length) {
+    const byName = new Map<string, Question[]>()
+    for (const q of questions) {
+      const key = qName(q).trim()
+      byName.set(key, [...(byName.get(key) ?? []), q])
+    }
+    for (const e of others) {
+      const hit = byName.get(String(e.nom ?? '').trim())
+      if (hit?.length !== 1 || originId(hit[0]) !== null) continue
+      const q = hit[0]
+      const review = e.note_de_revision && !q.meta.review?.edited ? { ...emptyReview(), ...e.note_de_revision } : q.meta.review
+      const status = !q.meta.status && e.etat_application && states.includes(e.etat_application) ? (e.etat_application as Question['meta']['status']) : q.meta.status
+      const note = !q.meta.note && typeof e.note_privee === 'string' ? e.note_privee : q.meta.note
+      if (review === q.meta.review && status === q.meta.status && note === q.meta.note) continue
+      changed.push({ ...q, meta: { ...q.meta, status, note, review } })
+    }
   }
   return changed
 }

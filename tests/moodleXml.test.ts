@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseCloze } from '../src/cloze'
 import { findDuplicates, lintQuestion } from '../src/lint'
-import { categoryParts, comparable, getProp, getText, newQuestion, qName } from '../src/model'
+import { categoryParts, comparable, getProp, getText, newQuestion, qName, setText, emptyRt } from '../src/model'
 import { parseMoodleXml, serializeBank } from '../src/moodleXml'
 import { applyReport, backupNotes, correctedCategory, exportReport, parseReport, syncTags } from '../src/report'
 
@@ -154,6 +154,21 @@ describe('Question corrigée', () => {
     const out = JSON.parse(backupNotes(undefined, [q], [{ name: 'Intra', items: [q.id] }], qName))
     expect(out.examens).toEqual([{ nom: 'Intra', questions: [{ nom: 'Nouvelle question', id_origine: null }] }])
     expect(out.autres_questions[0]).toMatchObject({ note_privee: 'à revoir', etat_application: 'brouillon' })
+  })
+
+  it('rattache par le titre les notes des questions sans identifiant d’origine', () => {
+    const q = newQuestion('multichoice', '', 1)
+    const twin = [newQuestion('multichoice', '', 2), newQuestion('multichoice', '', 3)]
+    for (const t of twin) setText(t, 'name', { ...emptyRt(), text: 'Titre en double' })
+    const data = parseReport(JSON.stringify({ questions: [], autres_questions: [
+      { nom: 'Nouvelle question', note_privee: 'vue', note_de_revision: { pertinence: 'Haute', direction: 'Améliorer', probleme: 'clé fausse', correction: 'compter B' } },
+      { nom: 'Titre en double', note_de_revision: { direction: 'Améliorer', probleme: 'x' } },
+    ] }), 'notes.json').data
+    const changed = applyReport([{ ...q, meta: { ...q.meta, note: '' } }, ...twin], data)
+    expect(twin.map(qName)).toEqual(['Titre en double', 'Titre en double'])
+    expect(changed).toHaveLength(1)
+    expect(changed[0].meta.note).toBe('vue')
+    expect(changed[0].meta.review).toMatchObject({ direction: 'Améliorer', probleme: 'clé fausse', correction: 'compter B', cle: '', doublons: [] })
   })
 })
 
@@ -395,5 +410,18 @@ describe('niveau cognitif', () => {
     expect(q2.tags).toEqual(['pertinence-haute', 'id-origine-42', 'niveau-applique'])
     expect(withLevel(q2, '').tags).toEqual(['pertinence-haute', 'id-origine-42'])
     expect(levelCounts([q, q2, withLevel(q2, '')])).toEqual({ counts: [1, 0, 0, 1, 0], none: 1 })
+  })
+})
+
+describe('fichier d’étiquettes', () => {
+  it('pose une seule étiquette par famille et ignore les familles réservées', async () => {
+    const { parseTagFile, withFamilyTag } = await import('../src/tagFile')
+    expect(parseTagFile('[{"cle": "1", "niveau": "sait"}]')).toBeNull()
+    expect(parseTagFile(JSON.stringify([{ cle: '42', etiquette: 'Papier-Facile' }, { cle: 'T:Titre', etiquette: 'papier-adapter' }, { cle: '7', etiquette: 'id-origine-9' }, { cle: '8', etiquette: 'sanstiret' }]))).toEqual([
+      { origine: 42, titre: '', tag: 'papier-facile' },
+      { origine: null, titre: 'Titre', tag: 'papier-adapter' },
+    ])
+    const q = { ...newQuestion('multichoice', '', 1), tags: ['pertinence-haute', 'papier-facile', 'id-origine-42'] }
+    expect(withFamilyTag(q, 'papier-difficile').tags).toEqual(['pertinence-haute', 'id-origine-42', 'papier-difficile'])
   })
 })

@@ -5,6 +5,7 @@ import { clearFiles, loadIntoMemory, registerFiles } from './files'
 import { type Category, type Exam, type Question, getText, qName, setText, uid } from './model'
 import { parseMoodleXml, serializeQuestion, signature } from './moodleXml'
 import { type LevelEntry, levelOf, withLevel } from './levels'
+import { type TagEntry, withFamilyTag } from './tagFile'
 import type { Score } from './scores'
 import { type Report, applyReport, originId, parseReport } from './report'
 
@@ -174,6 +175,25 @@ export function useBank() {
       found++
       if (levelOf(q) === level) same++
       else updates.push(withLevel(q, level))
+    }
+    return { updates, same, unknown: entries.length - found, files: new Map() }
+  }, [])
+
+  /** Questions dont une étiquette change, d'après un fichier d'étiquettes. Rien n'est écrit. */
+  const planTags = useCallback((entries: TagEntry[]): UpdatePlan => {
+    const byOrigin = new Map<number, string>()
+    const byTitle = new Map<string, string>()
+    for (const e of entries) e.origine !== null ? byOrigin.set(e.origine, e.tag) : byTitle.set(e.titre.trim(), e.tag)
+    const updates: Question[] = []
+    let same = 0
+    let found = 0
+    for (const q of ref.current.questions) {
+      const o = originId(q)
+      const tag = (o !== null ? byOrigin.get(o) : undefined) ?? byTitle.get(qName(q).trim())
+      if (!tag) continue
+      found++
+      if (q.tags.some((t) => t.trim().toLowerCase() === tag)) same++
+      else updates.push(withFamilyTag(q, tag))
     }
     return { updates, same, unknown: entries.length - found, files: new Map() }
   }, [])
@@ -367,7 +387,7 @@ export function useBank() {
     setReports([])
   }, [])
 
-  return { questions, categories, exams, reports, loaded, nextOrder, importXml, importReport, importScores, planTitles, planLevels, renameCategories, removeCategories, moveQuestions, importProposals, planUpdate, applyUpdate, saveQuestion, updateMeta, saveMeta, duplicate, removeQuestion, removeQuestions, restore, restoreExams, saveExam, removeExam, clear }
+  return { questions, categories, exams, reports, loaded, nextOrder, importXml, importReport, importScores, planTitles, planLevels, planTags, renameCategories, removeCategories, moveQuestions, importProposals, planUpdate, applyUpdate, saveQuestion, updateMeta, saveMeta, duplicate, removeQuestion, removeQuestions, restore, restoreExams, saveExam, removeExam, clear }
 }
 
 export type Bank = ReturnType<typeof useBank>
