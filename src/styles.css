@@ -116,6 +116,8 @@ nav button.on, .tabs button.on { background: var(--accent-soft); color: var(--ac
 .preview { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
 .html { line-height: 1.5; overflow-wrap: anywhere; }
 .html img { max-width: 100%; height: auto; }
+/* Un exposant ou un indice ne doit pas agrandir sa ligne : sinon le texte descend par rapport à la lettre du choix. */
+sup, sub { line-height: 0; }
 .html p { margin: 0 0 8px; }
 .html p:last-child { margin-bottom: 0; }
 .html table { border-collapse: collapse; }
