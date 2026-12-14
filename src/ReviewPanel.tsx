@@ -5,6 +5,30 @@ export const PERTINENCES = ['Haute', 'Moyenne', 'Faible']
 export const DIRECTIONS = ['Garder', 'Améliorer', 'Corriger avant usage']
 export const directionClass = (d: string | undefined): string => (d === 'Corriger avant usage' ? 'fix' : d === 'Améliorer' ? 'improve' : d === 'Garder' ? 'keep' : '')
 
+/** Rappel en lecture seule de la note de révision, affiché sous l'aperçu pendant la modification. */
+export function ReviewReminder({ q }: { q: Question }) {
+  const r = q.meta.review
+  if (!r || r.removed || !(r.probleme || r.correction || r.cle)) return null
+  const part = (label: string, text: string) =>
+    text ? (
+      <div>
+        <div className="label">{label}</div>
+        <p>{text}</p>
+      </div>
+    ) : null
+  return (
+    <div className={'review reminder ' + directionClass(r.direction)}>
+      <div className="row">
+        <strong className="grow">Note de révision</strong>
+        {r.direction && r.direction !== 'Garder' && <span className={'chip todo ' + (r.direction === 'Améliorer' ? 'improve' : 'fix')}>{r.direction === 'Améliorer' ? 'À améliorer' : 'À corriger'}</span>}
+      </div>
+      {part('Problème constaté', r.probleme)}
+      {part('Correction proposée', r.correction)}
+      {part('Clé à retenir', r.cle)}
+    </div>
+  )
+}
+
 /** Note de révision d'une question : pertinence, direction de travail, problème et correction proposée. */
 export function ReviewBox({ q, onChange, onCorrected, onRemove }: { q: Question; onChange: (r: Review) => void; onCorrected: () => void; onRemove: () => void }) {
   const r = q.meta.review

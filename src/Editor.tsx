@@ -6,6 +6,7 @@ import { fileUrl, readAsBase64, registerFile, renderRt, unresolve } from './file
 import { lintQuestion } from './lint'
 import { type Answer, type Category, type Question, type RichText, emptyRt, getProp, getText, setProp, setText, typeLabel, uid } from './model'
 import { Issues, QuestionPreview } from './Preview'
+import { ReviewReminder } from './ReviewPanel'
 import { type Unit, getUnits, isUnits, setUnitMode, setUnits, unitMode } from './units'
 
 // ---- Éditeur de texte enrichi (HTML conservé tel quel tant qu'on n'y touche pas) ----
@@ -611,6 +612,7 @@ export function QuestionEditor({ question, categories, onSave, onCancel, onDirty
         <div className="label">Aperçu en direct</div>
         <QuestionPreview q={d} />
         <Issues issues={lintQuestion(d)} />
+        <ReviewReminder q={question} />
       </div>
 
       <div className="editor-foot">

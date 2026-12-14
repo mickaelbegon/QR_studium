@@ -219,6 +219,7 @@ button.alert-mark:hover { filter: brightness(0.9); box-shadow: 0 0 0 3px var(--e
 .exam-warn { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .add-review { margin: 4px 0 8px; border-style: dashed; color: var(--muted); }
 .review { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid #98a2b3; border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+.review.reminder p { margin: 2px 0 0; white-space: pre-wrap; user-select: text; }
 .review.fix { border-left-color: var(--err); }
 .review.improve { border-left-color: #e08a00; }
 .review.keep { border-left-color: var(--ok); }
