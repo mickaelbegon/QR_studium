@@ -886,7 +886,7 @@ Ces étiquettes seront exportées vers StudiUM. La version actuelle de chaque qu
               <button disabled={busy || !questions.length} title="Remplace le contenu des questions déjà dans la banque par celui d’un fichier Moodle XML corrigé. Les questions sont reconnues par leur identifiant d’origine ou leur nom ; rien n’est ajouté." onClick={() => updateInput.current?.click()}>
                 Appliquer un fichier corrigé (XML)…
               </button>
-              <button disabled={busy || !questions.length} title="Retire les paragraphes vides et les sauts de ligne en trop (restes de copier-coller) dans les énoncés, réponses et rétroactions. Le texte ne change pas." onClick={tidyAll}>
+              <button disabled={busy || !questions.length} title="Retire les paragraphes vides et les sauts de ligne en trop (restes de copier-coller) dans les énoncés, réponses et rétroactions, ainsi que la mise en forme de traitement de texte dans les choix de réponse (titres, polices, gras intégral). Le texte ne change pas." onClick={tidyAll}>
                 Nettoyer la mise en forme…
               </button>
               <input ref={updateInput} type="file" accept=".xml" hidden onChange={(e) => updateFromFile(e.target.files?.[0]).then(() => (e.target.value = ''))} />

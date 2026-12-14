@@ -294,7 +294,13 @@ describe('catégories', () => {
 
 describe('nettoyage de la mise en forme', () => {
   it('retire paragraphes vides et sauts de ligne en trop sans toucher au texte', async () => {
-    const { tidyHtml, tidyQuestion } = await import('../src/tidy')
+    const { plainAnswerHtml, tidyHtml, tidyQuestion } = await import('../src/tidy')
+    // Choix de réponse : titres, span de Word, gras intégral et attributs de paragraphe disparaissent.
+    expect(tidyHtml(plainAnswerHtml('<p><h3>10,0 Ns</h3><br></p>'))).toBe('10,0 Ns')
+    expect(plainAnswerHtml('<p dir="ltr" style="text-align: left;">Oui</p>')).toBe('<p>Oui</p>')
+    expect(plainAnswerHtml('<p><strong><span style="font-size: 11.0pt; mso-ascii-theme-font: minor-latin;">Placer la caméra</span></strong></p>')).toBe('<p>Placer la caméra</p>')
+    expect(plainAnswerHtml('<p>un <em>genu</em>, F<sub>1</sub> et <span style="text-decoration: underline;">barre</span> <strong>genou</strong></p>')).toBe('<p>un <em>genu</em>, F<sub>1</sub> et <span style="text-decoration: underline;">barre</span> <strong>genou</strong></p>')
+    expect(plainAnswerHtml('<div><p>de fréquence maximale</p></div>')).toBe('<p>de fréquence maximale</p>')
     expect(tidyHtml('<p><p>La force est\nproportionnelle.</p><br></p>')).toBe('<p>La force est proportionnelle.</p>')
     expect(tidyHtml('<p></p><p>Quel\nmouvement&nbsp;?</p><br><p></p>')).toBe('<p>Quel mouvement&nbsp;?</p>')
     expect(tidyHtml('Pédalage<br>')).toBe('Pédalage')

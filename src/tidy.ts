@@ -73,6 +73,47 @@ export function tidyHtml(html: string, o: { keepSpaces?: boolean } = {}): string
   return out
 }
 
+/** Remplace un élément par son contenu. */
+const unwrap = (el: Element) => el.replaceWith(...el.childNodes)
+/** Mise en forme d'un `span` qui a un sens pour le lecteur (souligné, barré, espaces conservés). */
+const MEANINGFUL = /text-decoration[^;]*:\s*[^;]*(underline|line-through)|white-space\s*:\s*pre/i
+
+/**
+ * Mise en forme superflue d'un choix de réponse : titres (`h1`…`h6`), `div` et `span` de traitement de texte,
+ * gras appliqué au choix entier, attributs de paragraphe (`dir`, `style`, `class`), commentaires de Word.
+ * Dans StudiUM, ces restes décalent le texte par rapport à la lettre du choix ou changent sa taille.
+ * Le texte, les images, l'italique, les indices et les exposants ne changent pas.
+ */
+export function plainAnswerHtml(html: string): string {
+  if (!/<(h[1-6]|div|span|strong|b|font|p\s)|<!--/i.test(html)) return html
+  const t = document.createElement('template')
+  t.innerHTML = html
+  const root = t.content
+  const text = (n: ParentNode) => (n.textContent ?? '').replace(/[\s\u00a0]/g, '')
+  const before = text(root)
+  const media = root.querySelectorAll(CONTENT).length
+  let changed = 0
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT)
+  const comments: Node[] = []
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) comments.push(n)
+  for (const c of comments) (c.parentNode?.removeChild(c), changed++)
+  for (const el of [...root.querySelectorAll('h1,h2,h3,h4,h5,h6,font,o\\:p')]) (unwrap(el), changed++)
+  for (const el of [...root.querySelectorAll('div')]) if (!el.querySelector(CONTENT) || el.attributes.length === 0) (unwrap(el), changed++)
+  for (const el of [...root.querySelectorAll('span')]) if (!MEANINGFUL.test(el.getAttribute('style') ?? '')) (unwrap(el), changed++)
+  for (const el of [...root.querySelectorAll('strong,b')]) if (text(el) === before && before) (unwrap(el), changed++)
+  for (const el of [...root.querySelectorAll('p')]) {
+    for (const name of ['dir', 'class', 'lang']) if (el.hasAttribute(name)) (el.removeAttribute(name), changed++)
+    const style = el.getAttribute('style')
+    if (style !== null && !/text-align\s*:\s*(center|right)/i.test(style)) (el.removeAttribute('style'), changed++)
+  }
+  if (!changed) return html
+  const out = t.innerHTML.trim()
+  const check = document.createElement('template')
+  check.innerHTML = out
+  if (text(check.content) !== before || check.content.querySelectorAll(CONTENT).length !== media) return html
+  return out
+}
+
 const isHtml = (rt: RichText) => rt.format === 'html' || /^\s*</.test(rt.text)
 
 /** La question avec sa mise en forme nettoyée, ou `null` s'il n'y a rien à nettoyer. */
@@ -92,6 +133,14 @@ export function tidyQuestion(q: Question): Question | null {
     if (f.kind === 'text' && f.tag !== 'name') fix(f.rt, next.type === 'cloze' && f.tag === 'questiontext')
   }
   for (const a of next.answers) {
+    // Un choix de réponse est une ligne de texte : aucune mise en forme de traitement de texte n'y a sa place.
+    if (a.rt?.text && isHtml(a.rt) && (next.type === 'multichoice' || next.type === 'truefalse')) {
+      const plain = plainAnswerHtml(a.rt.text)
+      if (plain !== a.rt.text) {
+        a.rt.text = plain
+        changed = true
+      }
+    }
     fix(a.rt)
     fix(a.feedback)
   }

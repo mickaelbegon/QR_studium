@@ -75,7 +75,9 @@ d'ajouter au test toutes les questions de cette catégorie.
   - numérique : gestion des unités, pénalité, mode de saisie, liste des unités et multiplicateurs.
   Ce que l'éditeur ne sait pas modifier est conservé tel quel à l'export.
 - **Nettoyer la mise en forme** (menu Exporter) : retire les paragraphes vides et les sauts de
-  ligne en trop, restes de copier-coller qui ajoutent des lignes blanches. Le texte ne change pas.
+  ligne en trop, restes de copier-coller qui ajoutent des lignes blanches. Dans les choix de réponse,
+  retire aussi la mise en forme de traitement de texte (titres, polices de Word, gras appliqué au choix
+  entier), qui décale le texte par rapport à la lettre du choix. Le texte ne change pas.
 - **Appliquer un fichier corrigé** (menu Exporter) : remplace le contenu des questions déjà dans la
   banque par celui d'un fichier Moodle XML corrigé. Les questions sont reconnues par leur
   étiquette `id-origine-<ID>` ou, à défaut, par leur type et leur nom ; rien n'est ajouté, et
