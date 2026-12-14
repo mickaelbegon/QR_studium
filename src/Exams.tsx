@@ -15,7 +15,13 @@ export function points(q: Question): number {
 }
 
 /** Assemblage d'examens : choisir, ordonner, exporter vers StudiUM ou imprimer. */
-export function ExamsView({ bank, examId, setExamId, onExport, onPrint }: { bank: Bank; examId: string | null; setExamId: (id: string | null) => void; onExport: (e: Exam) => void; onPrint: (e: Exam, corrige: boolean) => void }) {
+/** La question porte une note de révision qui demande une correction ou une amélioration. */
+export function needsWork(q: Question): '' | 'fix' | 'improve' {
+  const d = q.meta.review?.removed ? '' : q.meta.review?.direction
+  return d === 'Corriger avant usage' ? 'fix' : d === 'Améliorer' ? 'improve' : ''
+}
+
+export function ExamsView({ bank, examId, setExamId, onExport, onPrint, onEdit }: { bank: Bank; examId: string | null; setExamId: (id: string | null) => void; onExport: (e: Exam) => void; onPrint: (e: Exam, corrige: boolean) => void; onEdit: (q: Question) => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const exam = bank.exams.find((e) => e.id === examId) ?? null
   const byId = new Map(bank.questions.map((q) => [q.id, q]))
@@ -24,6 +30,8 @@ export function ExamsView({ bank, examId, setExamId, onExport, onPrint }: { bank
   const total = items.reduce((s, q) => s + points(q), 0)
   const st = stats(items, points)
   const lv = levelCounts(items)
+  const toFix = items.filter((q) => needsWork(q) === 'fix').length
+  const toImprove = items.filter((q) => needsWork(q) === 'improve').length
 
   const create = async () => {
     const name = prompt('Nom de l’examen :', 'Nouvel examen')
@@ -107,6 +115,13 @@ export function ExamsView({ bank, examId, setExamId, onExport, onPrint }: { bank
                   <strong>Temps total estimé : {st.minutes ? fmtMin(st.minutes) : '—'}</strong>
                   {st.noMinutes > 0 && <span className="hint"> · {st.noMinutes} question{st.noMinutes > 1 ? 's' : ''} sans temps</span>}
                 </div>
+                {toFix + toImprove > 0 && (
+                  <div className="exam-warn">
+                    <span className={'alert-mark ' + (toFix ? 'fix' : 'improve')}>!</span>
+                    {[toFix && `${toFix} question${toFix > 1 ? 's' : ''} à corriger avant usage`, toImprove && `${toImprove} à améliorer`].filter(Boolean).join(' · ')}
+                    <span className="hint"> — cliquez sur le « ! » d’une question pour la modifier.</span>
+                  </div>
+                )}
                 {lv.none < items.length && (
                   <div className="levels" title="Nombre de questions par niveau cognitif">
                     {LEVELS.map((l, i) => (
@@ -135,6 +150,16 @@ export function ExamsView({ bank, examId, setExamId, onExport, onPrint }: { bank
                   <span className="num">{i + 1}</span>
                   <span className={'badge t-' + q.type}>{typeShort(q.type)}</span>
                   <span className="grow q-name">{qName(q)}</span>
+                  {needsWork(q) && (
+                    <button
+                      className={'alert-mark ' + needsWork(q)}
+                      title={(needsWork(q) === 'fix' ? 'À corriger avant usage' : 'À améliorer') + (q.meta.review?.probleme ? ' : ' + q.meta.review.probleme : '') + '\nCliquer pour modifier la question.'}
+                      aria-label="Question à valider : ouvrir la modification"
+                      onClick={(e) => (e.stopPropagation(), onEdit(q))}
+                    >
+                      !
+                    </button>
+                  )}
                   {levelOf(q) && <span className="level">{levelInfo(levelOf(q))!.short}</span>}
                   {scoreLabel(q) && <span className={'score d' + (q.meta.difficulty ?? 0)}>{scoreLabel(q)}</span>}
                   <span className="count">{+points(q).toFixed(2)} pt</span>

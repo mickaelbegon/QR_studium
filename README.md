@@ -117,6 +117,9 @@ résumé d'un examen. Un fichier JSON `[{cle, niveau}]` s'importe comme les autr
   niveau cognitif, type, thème ou difficulté, avec le nombre et le pourcentage de chaque part.
 - **Niveau cognitif** : nombre de questions par niveau (sait, comprend, sait comment, applique,
   analyse).
+- **Questions à valider** : un « ! » rouge (à corriger avant usage) ou orange (à améliorer) signale
+  les questions de l'examen dont la note de révision demande encore du travail ; un clic sur le « ! »
+  ouvre la question dans l'éditeur. Le résumé de l'examen en donne le nombre.
 
 La difficulté et le temps se saisissent aussi à la main sur chaque question. Ils restent dans
 l'application et dans la sauvegarde des notes : Moodle n'a pas de champ pour eux.

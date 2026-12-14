@@ -709,6 +709,15 @@ Ces étiquettes seront exportées vers StudiUM. La version actuelle de chaque qu
     say('Notes exportées au format JSON.')
   }
 
+  /** Depuis un examen : ouvre la question dans l'éditeur de la banque. */
+  const editFromExam = (q: Question) => {
+    if (!leaveEdit()) return
+    setView('bank')
+    setSel(q.id)
+    setTab('preview')
+    setEditing(true)
+  }
+
   const create = async (type: string) => {
     if (!leaveEdit()) return
     const category = current?.category ?? categories[0]?.path ?? ''
@@ -906,7 +915,7 @@ Ces étiquettes seront exportées vers StudiUM. La version actuelle de chaque qu
         </header>
 
         {view === 'exams' ? (
-          <ExamsView bank={bank} examId={examId} setExamId={setExamId} onExport={exportExam} onPrint={doPrint} />
+          <ExamsView bank={bank} examId={examId} setExamId={setExamId} onExport={exportExam} onPrint={doPrint} onEdit={editFromExam} />
         ) : view === 'report' ? (
           <ReportView
             reports={reports}
