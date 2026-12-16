@@ -1,0 +1,18 @@
+[
+  {
+    "id_origine": 90000001,
+    "probleme": "Le distracteur « 90° » est éliminé d'emblée : la portée est nulle.",
+    "type_probleme": "Distracteur non plausible",
+    "priorite": "moyenne",
+    "bonne_reponse": "45°",
+    "distracteurs_actuels": ["30°", "60°", "90°"],
+    "distracteurs_proposes": [
+      {"texte": "30°", "erreur_visee": "Croit qu'un tir tendu va plus loin"},
+      {"texte": "60°", "erreur_visee": "Confond portée maximale et temps de vol plus long"},
+      {"texte": "40°", "erreur_visee": "Applique à tort le cas d'un lancer avec hauteur de lâcher"}
+    ],
+    "a_verifier": false,
+    "a_verifier_note": "",
+    "image_non_vue": false
+  }
+]

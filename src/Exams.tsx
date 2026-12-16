@@ -1,27 +1,19 @@
 import { useState } from 'react'
-import { parseCloze } from './cloze'
-import { type Exam, type Question, getProp, getText, qName, typeShort, uid } from './model'
+import { type Exam, type Question, qName, typeShort, uid } from './model'
 import { QuestionPreview } from './Preview'
 import type { Bank } from './store'
-
-/** Points de la question ; pour un cloze sans note explicite, c'est la somme des poids des trous. */
 import { ExamChart } from './ExamChart'
 import { LEVELS, levelCounts, levelInfo, levelOf } from './levels'
-import { fmtMin, scoreLabel, stats } from './scores'
-export function points(q: Question): number {
-  const grade = getProp(q, 'defaultgrade')
-  if (grade === undefined && q.type === 'cloze') return parseCloze(getText(q, 'questiontext')?.text ?? '').reduce((s, p) => s + p.weight, 0)
-  return parseFloat(grade ?? '0') || 0
-}
+import { fmtMin, points, scoreLabel, stats } from './scores'
 
-/** Assemblage d'examens : choisir, ordonner, exporter vers StudiUM ou imprimer. */
 /** La question porte une note de révision qui demande une correction ou une amélioration. */
 export function needsWork(q: Question): '' | 'fix' | 'improve' {
   const d = q.meta.review?.removed ? '' : q.meta.review?.direction
   return d === 'Corriger avant usage' ? 'fix' : d === 'Améliorer' ? 'improve' : ''
 }
 
-export function ExamsView({ bank, examId, setExamId, onExport, onPrint, onEdit }: { bank: Bank; examId: string | null; setExamId: (id: string | null) => void; onExport: (e: Exam) => void; onPrint: (e: Exam, corrige: boolean) => void; onEdit: (q: Question) => void }) {
+/** Assemblage d'examens : choisir, ordonner, exporter vers StudiUM ou imprimer. */
+export function ExamsView({ bank, examId, setExamId, onExport, onPrint, onEdit, onStudent }: { bank: Bank; examId: string | null; setExamId: (id: string | null) => void; onExport: (e: Exam) => void; onPrint: (e: Exam, corrige: boolean) => void; onEdit: (q: Question) => void; onStudent: () => void }) {
   const [sel, setSel] = useState<string | null>(null)
   const exam = bank.exams.find((e) => e.id === examId) ?? null
   const byId = new Map(bank.questions.map((q) => [q.id, q]))
@@ -93,6 +85,9 @@ export function ExamsView({ bank, examId, setExamId, onExport, onPrint, onEdit }
                 <span className="grow">
                   {items.length} question{items.length > 1 ? 's' : ''} · {+total.toFixed(2)} point{total > 1 ? 's' : ''}
                 </span>
+                <button disabled={!items.length} onClick={onStudent} title="Ouvre l’examen tel que l’étudiant le voit, dans une fenêtre à part (la même que pour une question). Elle suit ensuite les modifications de l’examen.">
+                  Vue étudiant ↗
+                </button>
                 <button disabled={!items.length} onClick={() => onPrint(exam, false)}>
                   Imprimer
                 </button>

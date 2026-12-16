@@ -1,0 +1,9 @@
+[
+  {"cle": "90000001", "difficulte": 2, "temps_min": 1},
+  {"cle": "90000002", "difficulte": 2, "temps_min": 1.5},
+  {"cle": "90000003", "difficulte": 2, "temps_min": 0.5},
+  {"cle": "90000004", "difficulte": 1, "temps_min": 1},
+  {"cle": "90000005", "difficulte": 3, "temps_min": 2.5},
+  {"cle": "90000006", "difficulte": 2, "temps_min": 1},
+  {"cle": "T:Cinématique – Vitesse : unité du Système international", "difficulte": 1, "temps_min": 0.5}
+]

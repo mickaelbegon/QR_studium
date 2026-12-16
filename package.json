@@ -8,8 +8,9 @@
     "start": "vite --open",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

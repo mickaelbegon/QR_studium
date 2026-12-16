@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Banque d'exemple (questions inventées) : à importer dans QR StudiUM, puis charger les fichiers JSON du même dossier. -->
+<quiz>
+  <question type="category">
+    <category><text>$course$/top/Biomécanique (exemple)/Cinématique</text></category>
+    <info format="html"><text></text></info>
+    <idnumber></idnumber>
+  </question>
+  <question type="multichoice">
+    <name><text>Cinématique – Projectile : angle de projection qui maximise la portée</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Un projectile est lancé puis retombe à la même hauteur, sans résistance de l'air. Quel angle de projection donne la plus grande portée horizontale ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>La portée vaut v² sin(2θ) / g : elle est maximale quand sin(2θ) = 1, soit θ = 45°.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <answer fraction="100" format="html"><text><![CDATA[<p>45°</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>30°</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>60°</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>90°</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <tags>
+      <tag><text>id-origine-90000001</text></tag>
+      <tag><text>pertinence-moyenne</text></tag>
+      <tag><text>statut-améliorer</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-raisonner</text></tag>
+    </tags>
+  </question>
+  <question type="shortanswer">
+    <name><text>Cinématique – Vitesse : unité du Système international</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quelle est l'unité de la vitesse dans le Système international ? (symbole)</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Le mètre par seconde (m/s).</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <usecase>0</usecase>
+    <answer fraction="100" format="moodle_auto_format"><text>m/s</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>m.s-1</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="moodle_auto_format"><text>mètre par seconde</text><feedback format="html"><text></text></feedback></answer>
+    <tags>
+      <tag><text>pertinence-faible</text></tag>
+      <tag><text>statut-garder</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-connaissance</text></tag>
+    </tags>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/Biomécanique (exemple)/Cinétique et moments</text></category>
+    <info format="html"><text></text></info>
+    <idnumber></idnumber>
+  </question>
+  <question type="numerical">
+    <name><text>Poids 70 kg</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Quel est le poids, en newtons, d'une personne de 70 kg ? (g = 9,81 m/s²)</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>P = m g = 70 × 9,81 = 686,7 N.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <answer fraction="100" format="moodle_auto_format"><text>686.7</text><feedback format="html"><text></text></feedback><tolerance>1</tolerance></answer>
+    <unitgradingtype>0</unitgradingtype>
+    <unitpenalty>0.1</unitpenalty>
+    <showunits>3</showunits>
+    <unitsleft>0</unitsleft>
+    <tags>
+      <tag><text>id-origine-90000002</text></tag>
+      <tag><text>pertinence-moyenne</text></tag>
+      <tag><text>statut-garder</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-quantifier</text></tag>
+    </tags>
+  </question>
+  <question type="cloze">
+    <name><text>Moment de force – Bras de levier : calculer puis prédire l'effet d'un allongement</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Une force de 50 N est appliquée perpendiculairement à 0,40 m de l'axe de rotation.</p>
+<p>Le moment de force vaut {1:NUMERICAL:=20:0.5} N·m.</p>
+<p>Si la même force est appliquée à 0,60 m de l'axe, le moment {1:MULTICHOICE:=augmente~diminue~reste constant}.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>M = F × d = 50 × 0,40 = 20 N·m. À force égale, le moment est proportionnel au bras de levier : il passe à 30 N·m.</p>]]></text></generalfeedback>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <tags>
+      <tag><text>id-origine-90000005</text></tag>
+      <tag><text>pertinence-haute</text></tag>
+      <tag><text>statut-garder</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-quantifier</text></tag>
+    </tags>
+  </question>
+  <question type="matching">
+    <name><text>Généralités – Grandeurs mécaniques : associer chaque grandeur à son unité</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Associez chaque grandeur à son unité.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Force : newton. Moment de force : newton-mètre. Puissance : watt. Le joule est l'unité du travail et de l'énergie.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <shuffleanswers>true</shuffleanswers>
+    <subquestion format="html"><text><![CDATA[<p>Force</p>]]></text><answer><text>newton (N)</text></answer></subquestion>
+    <subquestion format="html"><text><![CDATA[<p>Moment de force</p>]]></text><answer><text>newton-mètre (N·m)</text></answer></subquestion>
+    <subquestion format="html"><text><![CDATA[<p>Puissance</p>]]></text><answer><text>watt (W)</text></answer></subquestion>
+    <subquestion format="html"><text></text><answer><text>joule (J)</text></answer></subquestion>
+    <tags>
+      <tag><text>id-origine-90000004</text></tag>
+      <tag><text>pertinence-faible</text></tag>
+      <tag><text>statut-garder</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-connaissance</text></tag>
+    </tags>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/Biomécanique (exemple)/Équilibre</text></category>
+    <info format="html"><text></text></info>
+    <idnumber></idnumber>
+  </question>
+  <question type="truefalse">
+    <name><text>Équilibre – Base de sustentation : effet d'un écartement latéral des pieds</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Debout, écarter les pieds latéralement augmente la stabilité face à une poussée venant du côté.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Vrai : la base de sustentation s'élargit dans la direction de la poussée ; la projection du centre de masse peut se déplacer davantage avant d'en sortir.</p>]]></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>1</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <answer fraction="100" format="moodle_auto_format"><text>true</text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="moodle_auto_format"><text>false</text><feedback format="html"><text></text></feedback></answer>
+    <tags>
+      <tag><text>id-origine-90000003</text></tag>
+      <tag><text>pertinence-moyenne</text></tag>
+      <tag><text>statut-garder</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-raisonner</text></tag>
+    </tags>
+  </question>
+  <question type="category">
+    <category><text>$course$/top/Biomécanique (exemple)/Équilibre/0 – À corriger avant usage</text></category>
+    <info format="html"><text><![CDATA[Clé fausse, contradiction ou énoncé cassé : ne pas utiliser avant correction.]]></text></info>
+    <idnumber></idnumber>
+  </question>
+  <question type="multichoice">
+    <name><text>Équilibre – Stabilité debout : modification qui l'augmente</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Laquelle de ces modifications augmente la stabilité d'une personne debout ?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text></text></generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0.3333333</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <answer fraction="100" format="html"><text><![CDATA[<p>Abaisser le centre de masse</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="100" format="html"><text><![CDATA[<p>Élargir la base de sustentation</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>Se hisser sur la pointe des pieds</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <answer fraction="0" format="html"><text><![CDATA[<p>Rapprocher les pieds</p>]]></text><feedback format="html"><text></text></feedback></answer>
+    <tags>
+      <tag><text>id-origine-90000006</text></tag>
+      <tag><text>pertinence-moyenne</text></tag>
+      <tag><text>statut-corriger-avant-usage</text></tag>
+      <tag><text>programme-commun</text></tag>
+      <tag><text>compétence-raisonner</text></tag>
+    </tags>
+  </question>
+</quiz>

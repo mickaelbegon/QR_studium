@@ -5,7 +5,7 @@ import { parseCloze } from '../src/cloze'
 import { findDuplicates, lintQuestion } from '../src/lint'
 import { categoryParts, comparable, getProp, getText, newQuestion, qName, setText, emptyRt } from '../src/model'
 import { parseMoodleXml, serializeBank } from '../src/moodleXml'
-import { applyReport, backupNotes, correctedCategory, exportReport, parseReport, syncTags } from '../src/report'
+import { applyReport, backupNotes, correctedCategory, exportReport, parseReport, pertinenceOf, syncTags } from '../src/report'
 
 const fixture = readFileSync(join(__dirname, 'fixtures', 'exemple.xml'), 'utf8')
 
@@ -137,6 +137,19 @@ describe('Question corrigée', () => {
     expect(correctedCategory(cats[2], 'Haute', cats)).toBe('$course$/top/B/Cours 02/1 – Pertinence haute')
     expect(correctedCategory(cats[1], 'Haute', cats)).toBeNull()
     expect(correctedCategory(cats[0], '', cats)).toBeNull()
+  })
+
+  it('sans dossiers de pertinence, range la question corrigée dans son thème', () => {
+    const flat = ['$course$/top/B/Cours 01', '$course$/top/B/Cours 01/0 – À corriger avant usage', '$course$/top/B/Cours 02']
+    expect(correctedCategory(flat[1], 'Haute', flat)).toBe(flat[0])
+    expect(correctedCategory(flat[1], '', flat)).toBe(flat[0])
+    expect(correctedCategory(flat[0], 'Haute', flat)).toBeNull()
+  })
+
+  it('lit la pertinence dans la note, sinon dans l’étiquette', () => {
+    expect(pertinenceOf({ tags: ['pertinence-moyenne'], meta: {} })).toBe('Moyenne')
+    expect(pertinenceOf({ tags: ['pertinence-moyenne'], meta: { review: { pertinence: 'Haute', direction: '', theme: '', probleme: '', correction: '', cle: '', doublons: [] } } })).toBe('Haute')
+    expect(pertinenceOf({ tags: [], meta: {} })).toBe('')
   })
 
   it('fait suivre les étiquettes de statut et de pertinence', () => {

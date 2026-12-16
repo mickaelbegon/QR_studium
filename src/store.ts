@@ -3,36 +3,42 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as db from './db'
 import { clearFiles, loadIntoMemory, registerFiles } from './files'
 import { type Category, type Exam, type Question, getText, qName, setText, uid } from './model'
-import { parseMoodleXml, serializeQuestion, signature } from './moodleXml'
-import { type LevelEntry, levelOf, withLevel } from './levels'
-import { type TagEntry, withFamilyTag } from './tagFile'
+import { parseMoodleXml, signature } from './moodleXml'
+import type { LevelEntry } from './levels'
+import * as plan from './plan'
+import type { UpdatePlan } from './plan'
+import type { TagEntry } from './tagFile'
 import type { Score } from './scores'
 import { type Report, applyReport, originId, parseReport } from './report'
 
-/** Clé stable d'une question d'un fichier à l'autre : son identifiant d'origine, sinon son type et son nom. */
-const matchKey = (q: Question): string => {
-  const o = originId(q)
-  return o !== null ? 'o' + o : 'n' + q.type + '\n' + qName(q)
-}
-/** Contenu d'une question, hors catégorie et étiquettes (qui restent celles de la banque). */
-const body = (q: Question): string => serializeQuestion({ ...q, tags: [], hasTags: false }, (h) => h)
-
-export interface UpdatePlan {
-  /** Questions de la banque dont le contenu sera remplacé. */
-  updates: Question[]
-  same: number
-  unknown: number
-  files: Map<string, string>
-}
+export type { UpdatePlan }
 
 export function useBank() {
-  const [questions, setQuestions] = useState<Question[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [exams, setExams] = useState<Exam[]>([])
-  const [reports, setReports] = useState<Report[]>([])
+  const [questions, setQuestionsState] = useState<Question[]>([])
+  const [categories, setCategoriesState] = useState<Category[]>([])
+  const [exams, setExamsState] = useState<Exam[]>([])
+  const [reports, setReportsState] = useState<Report[]>([])
   const [loaded, setLoaded] = useState(false)
   const ref = useRef({ questions, categories, exams, reports })
   ref.current = { questions, categories, exams, reports }
+  // Les actions lisent l'état courant dans `ref`. Chaque écriture le met à jour tout de suite, sans attendre le
+  // prochain rendu : deux actions enchaînées (import d'un XML puis de ses notes) ne repartent pas d'un état périmé.
+  const setQuestions = (questions: Question[]) => {
+    ref.current = { ...ref.current, questions }
+    setQuestionsState(questions)
+  }
+  const setCategories = (categories: Category[]) => {
+    ref.current = { ...ref.current, categories }
+    setCategoriesState(categories)
+  }
+  const setExams = (exams: Exam[]) => {
+    ref.current = { ...ref.current, exams }
+    setExamsState(exams)
+  }
+  const setReports = (reports: Report[]) => {
+    ref.current = { ...ref.current, reports }
+    setReportsState(reports)
+  }
 
   useEffect(() => {
     ;(async () => {
@@ -84,28 +90,7 @@ export function useBank() {
    */
   const planUpdate = useCallback(async (file: File): Promise<UpdatePlan> => {
     const parsed = parseMoodleXml(await file.text(), file.name)
-    // Une clé portée par deux questions de la banque est ambiguë : on n'y touche pas.
-    const mine = new Map<string, Question | null>()
-    for (const q of ref.current.questions) {
-      const k = matchKey(q)
-      mine.set(k, mine.has(k) ? null : q)
-    }
-    const updates: Question[] = []
-    const seen = new Set<string>()
-    let same = 0
-    let unknown = 0
-    for (const q of parsed.questions) {
-      const k = matchKey(q)
-      const cur = mine.get(k)
-      if (!cur || seen.has(k)) {
-        unknown++
-        continue
-      }
-      seen.add(k)
-      if (body(cur) === body(q)) same++
-      else updates.push({ ...q, id: cur.id, category: cur.category, tags: cur.tags, hasTags: cur.hasTags, meta: cur.meta })
-    }
-    return { updates, same, unknown, files: parsed.files }
+    return plan.planContent(ref.current.questions, parsed.questions, parsed.files)
   }, [])
 
   /** Applique un plan de mise à jour ; chaque version remplacée va dans l'historique. */
@@ -140,63 +125,13 @@ export function useBank() {
   }, [])
 
   /** Questions dont le titre change, d'après une table identifiant d'origine → nouveau titre. Rien n'est écrit. */
-  const planTitles = useCallback((titles: Map<number, string>): UpdatePlan => {
-    const updates: Question[] = []
-    let same = 0
-    const found = new Set<number>()
-    for (const q of ref.current.questions) {
-      const o = originId(q)
-      const name = o === null ? undefined : titles.get(o)
-      if (o === null || name === undefined) continue
-      found.add(o)
-      if (name === qName(q)) {
-        same++
-        continue
-      }
-      const next = structuredClone(q)
-      setText(next, 'name', { ...(getText(next, 'name') ?? { files: [] }), text: name })
-      updates.push(next)
-    }
-    return { updates, same, unknown: titles.size - found.size, files: new Map() }
-  }, [])
+  const planTitles = useCallback((titles: Map<number, string>): UpdatePlan => plan.planTitles(ref.current.questions, titles), [])
 
   /** Questions dont l'étiquette de niveau change, d'après un fichier de niveaux. Rien n'est écrit. */
-  const planLevels = useCallback((entries: LevelEntry[]): UpdatePlan => {
-    const byOrigin = new Map<number, string>()
-    const byTitle = new Map<string, string>()
-    for (const e of entries) e.origine !== null ? byOrigin.set(e.origine, e.level) : byTitle.set(e.titre.trim(), e.level)
-    const updates: Question[] = []
-    let same = 0
-    let found = 0
-    for (const q of ref.current.questions) {
-      const o = originId(q)
-      const level = (o !== null ? byOrigin.get(o) : undefined) ?? byTitle.get(qName(q).trim())
-      if (!level) continue
-      found++
-      if (levelOf(q) === level) same++
-      else updates.push(withLevel(q, level))
-    }
-    return { updates, same, unknown: entries.length - found, files: new Map() }
-  }, [])
+  const planLevels = useCallback((entries: LevelEntry[]): UpdatePlan => plan.planLevels(ref.current.questions, entries), [])
 
   /** Questions dont une étiquette change, d'après un fichier d'étiquettes. Rien n'est écrit. */
-  const planTags = useCallback((entries: TagEntry[]): UpdatePlan => {
-    const byOrigin = new Map<number, string>()
-    const byTitle = new Map<string, string>()
-    for (const e of entries) e.origine !== null ? byOrigin.set(e.origine, e.tag) : byTitle.set(e.titre.trim(), e.tag)
-    const updates: Question[] = []
-    let same = 0
-    let found = 0
-    for (const q of ref.current.questions) {
-      const o = originId(q)
-      const tag = (o !== null ? byOrigin.get(o) : undefined) ?? byTitle.get(qName(q).trim())
-      if (!tag) continue
-      found++
-      if (q.tags.some((t) => t.trim().toLowerCase() === tag)) same++
-      else updates.push(withFamilyTag(q, tag))
-    }
-    return { updates, same, unknown: entries.length - found, files: new Map() }
-  }, [])
+  const planTags = useCallback((entries: TagEntry[]): UpdatePlan => plan.planTags(ref.current.questions, entries), [])
 
   /** Change la catégorie de plusieurs questions (identifiant → chemin). Pas d'entrée d'historique : le contenu ne change pas. */
   const moveQuestions = useCallback(async (to: Map<string, string>) => {
@@ -223,18 +158,7 @@ export function useBank() {
 
   /** Applique des scores de difficulté et de temps (par identifiant d'origine, sinon par titre). */
   const importScores = useCallback(async (scores: Score[]) => {
-    const byOrigin = new Map<number, Score>()
-    const byTitle = new Map<string, Score>()
-    for (const s of scores) s.origine !== null ? byOrigin.set(s.origine, s) : byTitle.set(s.titre.trim(), s)
-    const changed: Question[] = []
-    for (const q of ref.current.questions) {
-      const o = originId(q)
-      const s = (o !== null ? byOrigin.get(o) : undefined) ?? byTitle.get(qName(q).trim())
-      if (!s) continue
-      const difficulty = s.difficulty ?? q.meta.difficulty
-      const minutes = s.minutes ?? q.meta.minutes
-      if (difficulty !== q.meta.difficulty || minutes !== q.meta.minutes) changed.push({ ...q, meta: { ...q.meta, difficulty, minutes } })
-    }
+    const changed = plan.scoreChanges(ref.current.questions, scores)
     const byId = new Map(changed.map((q) => [q.id, q]))
     await db.putQuestions(changed)
     setQuestions(ref.current.questions.map((q) => byId.get(q.id) ?? q))
@@ -349,19 +273,8 @@ export function useBank() {
 
   /** Recrée les examens décrits dans un fichier de notes de sauvegarde. */
   const restoreExams = useCallback(async (list: { nom: string; questions: { nom: string; id_origine: number | null }[] }[]) => {
-    const byOrigin = new Map<number, string>()
-    const byName = new Map<string, string>()
-    for (const q of ref.current.questions) {
-      const o = q.meta.review?.origine ?? originId(q)
-      if (o != null) byOrigin.set(o, q.id)
-      byName.set(qName(q), q.id)
-    }
-    const exams: Exam[] = list.map((e, i) => ({
-      id: uid(),
-      name: e.nom,
-      created: Date.now() + i,
-      items: e.questions.map((x) => (x.id_origine != null ? byOrigin.get(x.id_origine) : undefined) ?? byName.get(x.nom)).filter((id): id is string => !!id),
-    }))
+    const bank = ref.current.questions
+    const exams: Exam[] = list.map((e, i) => ({ id: uid(), name: e.nom, created: Date.now() + i, items: plan.examItems(bank, e.questions) }))
     for (const e of exams) await db.putExam(e)
     setExams([...ref.current.exams, ...exams])
     return exams.length

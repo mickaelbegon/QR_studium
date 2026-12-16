@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "cours": "Biomécanique (exemple)",
+    "date": "2026-01-15",
+    "criteres_pertinence": {
+      "Haute": "raisonner, calculer, prédire, interpréter",
+      "Moyenne": "reconnaître un concept ou le relier à une donnée",
+      "Faible": "rappel d'un chiffre, d'un nom, d'une définition"
+    }
+  },
+  "questions": [
+    {"id_moodle_origine": 90000001, "pertinence": "Moyenne", "statut": "Améliorer", "theme": "Cinématique",
+     "probleme": "Le distracteur « 90° » est éliminé d'emblée (portée nulle).",
+     "correction_proposee": "Le remplacer par un angle proche de la clé, par exemple 40°.", "doublons_retires": []},
+    {"id_moodle_origine": 90000002, "pertinence": "Moyenne", "statut": "Garder", "theme": "Cinétique et moments",
+     "probleme": "", "correction_proposee": "", "doublons_retires": []},
+    {"id_moodle_origine": 90000003, "pertinence": "Moyenne", "statut": "Garder", "theme": "Équilibre",
+     "probleme": "", "correction_proposee": "", "doublons_retires": []},
+    {"id_moodle_origine": 90000004, "pertinence": "Faible", "statut": "Garder", "theme": "Cinétique et moments",
+     "probleme": "", "correction_proposee": "", "doublons_retires": []},
+    {"id_moodle_origine": 90000005, "pertinence": "Haute", "statut": "Garder", "theme": "Cinétique et moments",
+     "probleme": "", "correction_proposee": "", "doublons_retires": []},
+    {"id_moodle_origine": 90000006, "pertinence": "Moyenne", "statut": "Corriger avant usage", "theme": "Équilibre",
+     "probleme": "Deux réponses valent 100 % alors que la question est à réponse unique ; pas de rétroaction générale.",
+     "correction_proposee": "Passer en réponses multiples (50 % chacune, −50 % pour les deux autres) ou ne garder qu'une des deux bonnes réponses ; ajouter la rétroaction.",
+     "doublons_retires": []}
+  ],
+  "cles_discutables": [
+    {"id": 90000006, "probleme": "Deux réponses défendables : abaisser le centre de masse et élargir la base."}
+  ],
+  "autres_questions": [
+    {"nom": "Cinématique – Vitesse : unité du Système international",
+     "note_de_revision": {"pertinence": "Faible", "direction": "Garder", "theme": "Cinématique",
+       "probleme": "", "correction": "", "cle": "", "doublons": []}}
+  ]
+}

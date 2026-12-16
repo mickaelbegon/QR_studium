@@ -10,6 +10,8 @@ export interface ClozePart {
   raw: string
   weight: number
   kind: 'mc' | 'mr' | 'sa' | 'nm'
+  /** Réponse courte qui respecte la casse (SHORTANSWER_C, SAC, MWC) ; absent sinon. */
+  caseSensitive?: true
   options: ClozeOption[]
 }
 
@@ -47,7 +49,9 @@ export function parseCloze(text: string): ClozePart[] {
   for (const m of text.matchAll(RE)) {
     const kind = kindOf(m[2])
     if (!kind) continue
-    parts.push({ raw: m[0], weight: m[1] ? parseInt(m[1], 10) : 1, kind, options: parseOptions(m[3]) })
+    const part: ClozePart = { raw: m[0], weight: m[1] ? parseInt(m[1], 10) : 1, kind, options: parseOptions(m[3]) }
+    if (kind === 'sa' && /^(SHORTANSWER|SA|MW)_?C$/.test(m[2])) part.caseSensitive = true
+    parts.push(part)
   }
   return parts
 }

@@ -63,6 +63,7 @@ export function setUnitMode(q: Question, mode: UnitMode): void {
 export const unitChoice = (q: Question): boolean => unitMode(q) === 'graded' && ['1', '2'].includes(getProp(q, 'showunits') ?? '')
 
 const NUMBER = /[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/i
+const NUMBER_AT_END = new RegExp('(?:' + NUMBER.source + ')$', 'i')
 const TOL = /<tolerance>([^<]*)<\/tolerance>/
 const tolerance = (a: Answer) => parseFloat(TOL.exec(a.extra.join(''))?.[1] ?? '0') || 0
 
@@ -72,14 +73,21 @@ const tolerance = (a: Answer) => parseFloat(TOL.exec(a.extra.join(''))?.[1] ?? '
  */
 export function gradeNumerical(q: Question, typed: string, picked = ''): { fraction: number; answer?: Answer; unitProblem: '' | 'absente' | 'inconnue' } {
   const s = typed.trim().replace(',', '.')
-  const m = NUMBER.exec(s)
-  if (!m) return { fraction: 0, unitProblem: '' }
-  let value = parseFloat(m[0])
+  const first = NUMBER.exec(s)
+  if (!first) return { fraction: 0, unitProblem: '' }
   const mode = unitMode(q)
-  const unitText = unitChoice(q) ? picked.trim() : (s.slice(0, m.index) + s.slice(m.index + m[0].length)).trim()
+  const units = mode === 'none' ? [] : getUnits(q)
+  const around = (m: RegExpExecArray) => (s.slice(0, m.index) + s.slice(m.index + m[0].length)).trim()
+  // Unité écrite à gauche : le nombre est à la fin (« m2 500 » vaut 500 m2, et non 2 suivi d'une unité inconnue).
+  // On ne retient cette lecture que si elle laisse une unité connue, ou si la lecture habituelle n'en laisse pas non plus.
+  const last = getProp(q, 'unitsleft') === '1' ? NUMBER_AT_END.exec(s) : null
+  const known = (m: RegExpExecArray) => !around(m) || units.some((u) => u.name.trim() === around(m))
+  const m = last && (known(last) || !known(first)) ? last : first
+  let value = parseFloat(m[0])
+  const unitText = unitChoice(q) ? picked.trim() : around(m)
   let unitProblem: '' | 'absente' | 'inconnue' = ''
   if (mode !== 'none') {
-    const unit = getUnits(q).find((u) => u.name.trim() === unitText)
+    const unit = units.find((u) => u.name.trim() === unitText)
     if (unit && unitText) value /= parseFloat(unit.multiplier) || 1
     else unitProblem = unitText ? 'inconnue' : mode === 'graded' ? 'absente' : ''
   }

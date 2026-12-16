@@ -1,15 +1,16 @@
 // Vue étudiant : la question telle qu'elle se présente dans un test StudiUM (Moodle),
 // avec des réponses que l'on peut choisir, puis « Vérifier » pour voir note et rétroactions.
 import { useMemo, useRef, useState } from 'react'
-import { type ClozePart, parseCloze } from './cloze'
-import { points } from './Exams'
+import { parseCloze } from './cloze'
 import { dragBoxes } from './dragbox'
 import { DdBoard } from './DdBoard'
 import { gradeDd, readDd } from './ddimage'
 import { renderRt } from './files'
+import { type ClozeGiven, bestChoice, bestClozeAnswer, bestNumerical, bestPairs, bestShortAnswer, clozeExpected, clozeFraction, gradeChoice, gradeClozePart, gradeDragText, gradeMatching, gradeShortAnswer } from './grading'
 import { getUnits, gradeNumerical, unitChoice } from './units'
 import { type Answer, type Question, type RichText, getProp, getText, plain } from './model'
 import { Html } from './Preview'
+import { points } from './scores'
 
 const fr = (n: number) => n.toFixed(2).replace('.', ',')
 const isOn = (v: string | undefined) => v === 'true' || v === '1'
@@ -51,39 +52,13 @@ function numbering(style: string | undefined, i: number): string {
   }
 }
 
-/** Réponse courte : insensible à la casse, « * » remplace n'importe quelle suite de caractères. */
-function textMatches(pattern: string, given: string): boolean {
-  const re = pattern.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')
-  return new RegExp('^' + re + '$', 'i').test(given.trim())
-}
-const toNumber = (s: string) => parseFloat(s.trim().replace(',', '.'))
-const tolerance = (a: Answer) => parseFloat(/<tolerance>([^<]*)<\/tolerance>/.exec(a.extra.join(''))?.[1] ?? '0') || 0
-
-/** Choix à déposer d'une question « glisser-déposer sur texte ». */
-function dragChoices(q: Question): string[] {
-  return dragBoxes(q).map((b) => b.box.text)
-}
-
-function gradeClozePart(p: ClozePart, root: HTMLElement, i: number): { fraction: number; answered: boolean; feedback: string } {
+/** Ce que contient le champ d'un trou cloze (zone de texte, menu, ou groupe de cases) ; `null` si le champ est absent. */
+function readClozeField(root: HTMLElement, i: number): ClozeGiven | null {
   const el = root.querySelector<HTMLElement>(`[data-cz="${i}"]`)
-  if (!el) return { fraction: 0, answered: false, feedback: '' }
-  if (el instanceof HTMLInputElement) {
-    const v = el.value
-    if (!v.trim()) return { fraction: 0, answered: false, feedback: '' }
-    const hit = p.options.find((o) => {
-      if (p.kind !== 'nm') return textMatches(o.text, v)
-      const [val, tol] = o.text.split(':')
-      return o.text.trim() === '*' || Math.abs(toNumber(v) - toNumber(val)) <= (parseFloat(tol ?? '0') || 0) + 1e-9
-    })
-    return { fraction: (hit?.fraction ?? 0) / 100, answered: true, feedback: hit?.feedback ?? '' }
-  }
-  if (el instanceof HTMLSelectElement) {
-    const o = p.options[+el.value]
-    return el.value === '' || !o ? { fraction: 0, answered: false, feedback: '' } : { fraction: o.fraction / 100, answered: true, feedback: o.feedback }
-  }
-  const picked = [...el.querySelectorAll<HTMLInputElement>('input:checked')].map((x) => p.options[+x.value]).filter(Boolean)
-  const sum = picked.reduce((s, o) => s + o.fraction, 0) / 100
-  return { fraction: Math.max(0, Math.min(1, sum)), answered: picked.length > 0, feedback: picked.map((o) => o.feedback).filter(Boolean).join(' ') }
+  if (!el) return null
+  if (el instanceof HTMLInputElement) return { field: 'text', value: el.value }
+  if (el instanceof HTMLSelectElement) return { field: 'menu', value: el.value }
+  return { field: 'boxes', values: [...el.querySelectorAll<HTMLInputElement>('input:checked')].map((x) => +x.value) }
 }
 
 export function StudentView({ q, number = 1 }: { q: Question; number?: number }) {
@@ -116,7 +91,7 @@ function Attempt({ q, number, onRetry }: { q: Question; number: number; onRetry:
     return mix ? shuffle(filled) : filled
   }, [])
   const choices = useMemo(() => shuffle([...new Set(q.subquestions.map((s) => s.answer.trim()).filter(Boolean))]), [])
-  const drags = useMemo(() => (type === 'ddwtos' ? dragChoices(q) : []), [])
+  const drags = useMemo(() => (type === 'ddwtos' ? dragBoxes(q).map((b) => b.box.text) : []), [])
   const parts = useMemo(() => (type === 'cloze' ? parseCloze(text?.text ?? '') : []), [])
   const dd = useMemo(() => (type === 'ddimageortext' ? readDd(q) : null), [])
   const ddOrder = useMemo(() => (dd ? (mix ? shuffle(dd.drags) : dd.drags).map((d) => d.no) : []), [])
@@ -135,47 +110,75 @@ function Attempt({ q, number, onRetry }: { q: Question; number: number; onRetry:
     let fraction: number | null = null
     let answered = true
     if (type === 'multichoice' || type === 'truefalse') {
-      const chosen = q.answers.filter((a) => picked.has(a.k))
-      answered = chosen.length > 0
-      const sum = chosen.reduce((s, a) => s + (parseFloat(a.fraction) || 0), 0) / 100
-      fraction = Math.max(0, Math.min(1, sum))
+      ;({ fraction, answered } = gradeChoice(q.answers, picked))
     } else if (type === 'matching') {
-      answered = rows.some((s) => pairs[s.k])
-      fraction = rows.length ? rows.filter((s) => pairs[s.k] === s.answer.trim()).length / rows.length : 0
+      ;({ fraction, answered } = gradeMatching(rows, pairs))
     } else if (type === 'shortanswer' || type === 'numerical') {
       answered = typed.trim() !== ''
       if (type === 'numerical') fraction = answered ? gradeNumerical(q, typed, unit).fraction : 0
-      else fraction = answered ? (parseFloat(q.answers.find((a) => textMatches(a.rt.text, typed))?.fraction ?? '0') || 0) / 100 : 0
+      else fraction = answered ? gradeShortAnswer(q, typed) : 0
     } else if (type === 'cloze' && inline.current) {
       const root = inline.current
-      let got = 0
-      let total = 0
-      answered = false
+      const grades = parts.map((p, i) => gradeClozePart(p, readClozeField(root, i)))
+      answered = grades.some((g) => g.answered)
+      fraction = clozeFraction(parts, grades)
       parts.forEach((p, i) => {
-        const g = gradeClozePart(p, root, i)
-        got += g.fraction * p.weight
-        total += p.weight
-        answered ||= g.answered
+        const g = grades[i]
         const el = root.querySelector<HTMLElement>(`[data-cz="${i}"]`)
         if (el) {
           el.classList.add(g.fraction >= 1 ? 'cz-ok' : g.fraction > 0 ? 'cz-part' : 'cz-bad')
-          const right = p.options.filter((o) => o.fraction >= 100).map((o) => plain(o.text))
+          const right = clozeExpected(p)
           el.title = [g.feedback && plain(g.feedback), right.length && 'Réponse attendue : ' + right.join(' ou ')].filter(Boolean).join(' — ')
         }
       })
-      fraction = total ? got / total : 0
     } else if (dd) {
       answered = Object.keys(placed).length > 0
       fraction = gradeDd(dd, placed)
       setHeld(null)
     } else if (type === 'ddwtos' && inline.current) {
       const selects = [...inline.current.querySelectorAll<HTMLSelectElement>('select[data-dd]')]
-      answered = selects.some((s) => s.value)
-      for (const s of selects) s.classList.add(s.value === s.dataset.dd ? 'cz-ok' : 'cz-bad')
-      fraction = selects.length ? selects.filter((s) => s.value === s.dataset.dd).length / selects.length : 0
+      const g = gradeDragText(q, selects.map((s) => ({ given: s.value, expected: s.dataset.dd })))
+      selects.forEach((s, i) => s.classList.add(g.good[i] ? 'cz-ok' : 'cz-bad'))
+      ;({ fraction, answered } = g)
     }
     inline.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach((el) => (el.disabled = true))
     setResult({ fraction, answered })
+  }
+
+  /** Remplit la question avec les réponses qui donnent la note maximale (sans la valider). */
+  const fill = () => {
+    if (type === 'multichoice' || type === 'truefalse') {
+      setPicked(new Set(bestChoice(q)))
+    } else if (type === 'matching') {
+      setPairs(bestPairs(rows))
+    } else if (type === 'shortanswer') {
+      const best = bestShortAnswer(q)
+      if (best !== null) setTyped(best)
+    } else if (type === 'numerical') {
+      const best = bestNumerical(q)
+      if (best) {
+        setTyped(best.typed)
+        if (best.unit !== undefined) setUnit(best.unit)
+      }
+    } else if (type === 'cloze' && inline.current) {
+      const root = inline.current
+      parts.forEach((p, i) => {
+        const el = root.querySelector<HTMLElement>(`[data-cz="${i}"]`)
+        const best = bestClozeAnswer(p)
+        if (!el || !best) return
+        if (el instanceof HTMLInputElement) el.value = best.text
+        else if (el instanceof HTMLSelectElement) el.value = String(best.index)
+        else
+          el.querySelectorAll<HTMLInputElement>('input').forEach((x) => {
+            x.checked = x.type === 'checkbox' ? best.checked.includes(+x.value) : +x.value === best.index
+          })
+      })
+    } else if (dd) {
+      setPlaced(Object.fromEntries(dd.drops.map((z) => [z.no, z.choice])))
+      setHeld(null)
+    } else if (type === 'ddwtos' && inline.current) {
+      inline.current.querySelectorAll<HTMLSelectElement>('select[data-dd]').forEach((x) => (x.value = x.dataset.dd ?? ''))
+    }
   }
 
   const done = result !== null
@@ -330,9 +333,16 @@ function Attempt({ q, number, onRetry }: { q: Question; number: number; onRetry:
 
         <div className="stu-actions">
           {!done ? (
-            <button className="primary" onClick={check}>
-              Vérifier
-            </button>
+            <>
+              <button className="primary" onClick={check}>
+                Vérifier
+              </button>
+              {type !== 'essay' && (
+                <button onClick={fill} title="Remplit la question avec les réponses attendues ; cliquez ensuite sur « Vérifier » pour voir la note et les rétroactions.">
+                  Remplir les bonnes réponses
+                </button>
+              )}
+            </>
           ) : (
             <button onClick={onRetry}>Recommencer{mix ? ' (nouvel ordre)' : ''}</button>
           )}

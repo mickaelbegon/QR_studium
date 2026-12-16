@@ -186,7 +186,9 @@ export function searchText(q: Question): string {
 
 // ---- Fichiers référencés dans le HTML (@@PLUGINFILE@@/nom.png) ----
 
-const PLUGINFILE = /@@PLUGINFILE@@\/([^"'\s<>)?#]+)/g
+// Le nom s'arrête aux guillemets, espaces, « ? », « # » et à une parenthèse fermante isolée (cas de `url(…)` en CSS) ;
+// une paire de parenthèses complète fait partie du nom (« image(1).png » écrit sans encodage dans un XML existant).
+const PLUGINFILE = /@@PLUGINFILE@@\/((?:[^"'\s<>()?#]|\([^"'\s<>()?#]*\))+)/g
 
 const safeDecode = (s: string): string => {
   try {
@@ -210,8 +212,13 @@ export function replaceFileRefs(html: string, rt: RichText, url: (f: FileRef) =>
   })
 }
 
+// encodeURIComponent laisse passer « ( ) ' ! * » : or PLUGINFILE s'arrête à l'apostrophe et à la parenthèse,
+// et la référence écrite ne retrouverait plus son fichier. On les encode donc aussi, comme le fait Moodle.
+const encodeSegment = (s: string): string => encodeURIComponent(s).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+
+/** Référence @@PLUGINFILE@@ d'un fichier ; chaque niveau du chemin est encodé, les « / » qui les séparent restent. */
 export const pluginUrl = (f: FileRef): string =>
-  '@@PLUGINFILE@@' + (f.path.startsWith('/') ? f.path : '/' + f.path) + encodeURIComponent(f.name)
+  '@@PLUGINFILE@@' + (f.path.startsWith('/') ? f.path : '/' + f.path).split('/').map(encodeSegment).join('/') + encodeSegment(f.name)
 
 // ---- Catégories ----
 

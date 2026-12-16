@@ -37,6 +37,8 @@ Si PowerShell répond « l'exécution de scripts est désactivée sur ce systèm
 Un examen est exporté dans une catégorie portant son nom : dans StudiUM, il suffit ensuite
 d'ajouter au test toutes les questions de cette catégorie.
 
+Pour se faire aider par une IA générative (Claude, ChatGPT…), voir « Travailler avec une IA générative » plus bas.
+
 ## Parcourir et organiser
 
 - **Recherche** plein texte (énoncés, réponses, étiquettes, notes) et **filtres** : catégorie, type,
@@ -58,7 +60,10 @@ d'ajouter au test toutes les questions de cette catégorie.
 - **Vue étudiant** : la question telle qu'elle se présente dans un test StudiUM, avec réponses à
   donner, bouton « Vérifier », note et rétroactions. Le glisser-déposer sur image est interactif
   (étiquettes par groupe, étiquettes réutilisables, mélange). La présentation est une approximation
-  du thème Moodle.
+  du thème Moodle. « Remplir les bonnes réponses » y place les réponses attendues, à valider
+  ensuite avec « Vérifier ». Le bouton « Vue étudiant ↗ » l'ouvre dans une fenêtre à part : c'est toujours
+  la même fenêtre, et elle suit la question sélectionnée dans la banque. Dans l'onglet « Examens », le même
+  bouton y affiche l'examen entier, question après question.
 - **Formules mathématiques** : le TeX est affiché comme dans StudiUM, avec les mêmes délimiteurs,
   `\( ... \)` dans le texte et `\[ ... \]` ou `$$ ... $$` sur une ligne à part. Le fichier exporté
   n'est pas modifié.
@@ -98,8 +103,10 @@ l'application reconnaît chaque fichier à son contenu.
 | Scores `[{cle, difficulte, temps_min}]` | difficulté de 1 à 5 et temps estimé en minutes | pastille dans la liste, filtre, résumé de l'examen |
 
 Sur une note de révision, la pastille « À corriger » ou « À améliorer » donne l'état ; le bouton
-« J'ai corrigé cette question » passe la direction à « Garder », efface le problème et range la
-question dans la catégorie de sa pertinence.
+« J'ai corrigé cette question » passe la direction à « Garder », efface le problème et sort la
+question de « À corriger avant usage » pour la ranger dans son thème. La pertinence est une étiquette
+(`pertinence-haute`, `-moyenne`, `-faible`) : elle se lit sur la pastille de la liste et se filtre,
+sans dossier dédié. Une banque encore rangée par dossiers « 1 – Pertinence haute » reste comprise.
 
 ## Niveau cognitif
 
@@ -125,6 +132,55 @@ résumé d'un examen. Un fichier JSON `[{cle, niveau}]` s'importe comme les autr
 
 La difficulté et le temps se saisissent aussi à la main sur chaque question. Ils restent dans
 l'application et dans la sauvegarde des notes : Moodle n'a pas de champ pour eux.
+
+## Travailler avec une IA générative
+
+Deux façons de se faire aider, qui se complètent :
+
+| | Assistant Claude intégré | IA externe (Claude, ChatGPT…) |
+|---|---|---|
+| Portée | La question sélectionnée, sans ses images | Toute la banque, ou un lot de questions |
+| Usage type | Reformuler, créer une variante, générer une question | Valider un import, étiqueter et classer, repérer les doublons, proposer des distracteurs, noter difficulté et temps, préparer un examen |
+| Résultat | Proposé dans le panneau, à accepter | Fichiers que vous importez dans l'application |
+| Mise en place | Voir « Assistant Claude » ci-dessous | Rien à installer |
+
+### Avec une IA externe, pas à pas
+
+1. **Exporter** : *Exporter › Toute la banque*, ou *Les N questions affichées* après avoir choisi
+   une catégorie ou un filtre.
+2. **Joindre** à la conversation l'export XML et [GUIDE_IA.md](GUIDE_IA.md). Ce guide explique à
+   l'IA le sens des catégories et des étiquettes, les fichiers que l'application sait relire, les
+   actions possibles et les précautions à prendre. Les fichiers de [exemples/](exemples/LISEZMOI.md)
+   peuvent être joints comme modèles de format.
+3. **Demander** une action précise, par exemple :
+   - « Valide ces questions : erreurs techniques, clés douteuses, doublons. Rends un rapport de révision. »
+   - « Étiquette et classe les nouvelles questions (pertinence, niveau, papier, compétence, difficulté et temps). »
+   - « Propose de meilleurs distracteurs pour les choix multiples dont un distracteur est invraisemblable. »
+   - « Propose cinq idées de questions sur ce thème avant de les rédiger. »
+4. **Importer** les fichiers rendus avec **Importer (XML, JSON)** : l'application reconnaît chaque
+   fichier à son contenu (étiquettes, niveaux, scores, titres, rapport de révision, distracteurs,
+   nouvelles questions). Un XML de questions *corrigées* se charge par *Exporter › Appliquer un
+   fichier corrigé (XML)…*, qui montre ce qui va changer avant d'écrire.
+5. **Contrôler** : l'application annonce combien de questions ont été reconnues. Passez en revue
+   les notes dans l'onglet « Rapport », filtrez sur « À corriger », et essayez les questions
+   nouvelles ou modifiées dans la **Vue étudiant** (« Remplir les bonnes réponses », puis « Vérifier »).
+
+Avant un lot important, gardez une copie : exportez toute la banque. La sauvegarde automatique du
+jour est réécrite après chaque modification ; elle ne permet donc pas de revenir à l'état d'avant
+l'import. Le contenu remplacé d'une question reste, lui, dans son onglet « Historique ».
+
+### Précautions
+
+- **Confidentialité** : joindre un export à une IA, c'est lui envoyer vos questions et leurs clés.
+  Utilisez un service que votre établissement autorise pour ce type de contenu, et retirez d'abord
+  les questions d'un examen à venir si vous avez un doute.
+- **Une IA se trompe** : elle peut juger fausse une clé juste, ou rédiger une clé plausible mais
+  erronée. Le guide lui demande de marquer ce qu'elle n'a pas vérifié (`statut-améliorer`, note de
+  révision) ; la validation finale reste la vôtre.
+- **Images et vidéos** : beaucoup d'IA ne voient pas les images intégrées à l'export. Demandez-lui
+  de lister les questions qu'elle n'a pas pu vérifier pour cette raison.
+- **Gros fichiers** : un export avec images ou vidéos peut dépasser ce qu'une IA accepte ;
+  exportez alors une catégorie à la fois (*Les N questions affichées*).
 
 ## Assistant Claude
 
@@ -203,7 +259,8 @@ sauvegarde…**. Cette action remplace la banque du navigateur par la sauvegarde
 
 ```
 npm test          # tests de lecture/écriture (et de vos fichiers dans data_prive/ s'il y en a)
-npm run typecheck
+npm run typecheck # typage de src/ et de tests/
+npm run check     # les deux à la suite
 npm run build
 ```
 

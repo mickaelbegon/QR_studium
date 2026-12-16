@@ -177,21 +177,33 @@ export function syncTags(tags: string[], r: Review | undefined): string[] {
   return out
 }
 
-export const sameTags = (a: string[], b: string[]): boolean => a.length === b.length && a.every((t) => b.includes(t))
+/** Mêmes étiquettes, sans tenir compte de l'ordre (dans les deux sens : un doublon d'un côté ne masque pas un manque). */
+export const sameTags = (a: string[], b: string[]): boolean => a.length === b.length && a.every((t) => b.includes(t)) && b.every((t) => a.includes(t))
+
+/** Pertinence d'une question : celle de sa note de révision, sinon celle de son étiquette « pertinence-… ». */
+export function pertinenceOf(q: { tags: string[]; meta: { review?: Review } }): string {
+  const noted = q.meta.review?.pertinence
+  if (noted) return noted
+  const tag = q.tags.find((t) => /^pertinence-/.test(t))?.slice('pertinence-'.length) ?? ''
+  return tag ? tag[0].toUpperCase() + tag.slice(1) : ''
+}
 
 /**
- * Catégorie où ranger une question une fois corrigée : si elle est dans « … / 0 – À corriger
- * avant usage », la catégorie voisine correspondant à sa pertinence (« … / 1 – Pertinence haute »).
+ * Catégorie où ranger une question une fois corrigée, si elle est dans « … / 0 – À corriger
+ * avant usage » : le thème lui-même (la pertinence est alors portée par l'étiquette), ou, dans une
+ * banque encore rangée par dossiers de pertinence, le dossier voisin (« … / 1 – Pertinence haute »).
  */
 export function correctedCategory(category: string, pertinence: string, categories: string[]): string | null {
   const cut = category.lastIndexOf('/')
-  if (cut < 0 || !pertinence || !/corriger/i.test(category.slice(cut + 1))) return null
+  if (cut < 0 || !/corriger/i.test(category.slice(cut + 1))) return null
   const parent = category.slice(0, cut)
-  const wanted = 'pertinence ' + pertinence.toLowerCase()
   const last = (c: string) => c.slice(c.lastIndexOf('/') + 1)
+  if (!categories.some((c) => /^\d+\s*[–-]\s*pertinence /i.test(last(c)))) return parent
+  if (!pertinence) return null
+  const wanted = 'pertinence ' + pertinence.toLowerCase()
   const sibling = categories.find((c) => c.slice(0, c.lastIndexOf('/')) === parent && last(c).toLowerCase().includes(wanted))
   if (sibling) return sibling
-  // Pas encore de catégorie voisine dans ce cours : on reprend le libellé utilisé ailleurs.
+  // Pas encore de dossier voisin dans ce thème : on reprend le libellé utilisé ailleurs.
   const model = categories.find((c) => last(c).toLowerCase().includes(wanted))
   return model ? parent + '/' + last(model) : null
 }

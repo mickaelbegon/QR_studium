@@ -1,0 +1,9 @@
+{
+  // Typage des tests : comme l'application, plus les types de Node (lecture de fichiers, process.env).
+  // Séparé de tsconfig.json pour que le code de src/ ne puisse pas, lui, s'appuyer sur Node.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["."]
+}

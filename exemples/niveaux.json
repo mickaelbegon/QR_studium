@@ -1,0 +1,9 @@
+[
+  {"cle": "90000001", "niveau": "comprend"},
+  {"cle": "90000002", "niveau": "applique"},
+  {"cle": "90000003", "niveau": "comprend"},
+  {"cle": "90000004", "niveau": "sait"},
+  {"cle": "90000005", "niveau": "applique"},
+  {"cle": "90000006", "niveau": "comprend"},
+  {"cle": "T:Cinématique – Vitesse : unité du Système international", "niveau": "sait"}
+]

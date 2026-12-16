@@ -1,8 +1,16 @@
 // Difficulté (1 à 5) et temps de réponse estimé (minutes) d'une question.
 // Ces deux valeurs restent dans l'application : Moodle n'a pas de champ pour elles.
-import type { Question } from './model'
+import { parseCloze } from './cloze'
+import { type Question, getProp, getText } from './model'
 
 export const DIFFICULTY: Record<number, string> = { 1: 'Rappel', 2: 'Compréhension', 3: 'Application', 4: 'Analyse', 5: 'Synthèse' }
+
+/** Points de la question ; pour un cloze sans note explicite, c'est la somme des poids des trous. */
+export function points(q: Question): number {
+  const grade = getProp(q, 'defaultgrade')
+  if (grade === undefined && q.type === 'cloze') return parseCloze(getText(q, 'questiontext')?.text ?? '').reduce((s, p) => s + p.weight, 0)
+  return parseFloat(grade ?? '0') || 0
+}
 
 export interface Score {
   /** Identifiant d'origine de la question, quand elle en a un. */
@@ -28,7 +36,8 @@ export function parseScores(text: string): Score[] | null {
     const titre = cle.startsWith('T:') ? cle.slice(2) : String(x.titre ?? x.nom ?? '')
     const origine = /^\d+$/.test(cle) ? parseInt(cle, 10) : null
     const d = Math.round(Number(x.difficulte))
-    const m = Number(x.temps_min)
+    // Un temps saisi à la main peut porter une virgule décimale (« 1,5 »).
+    const m = Number(typeof x.temps_min === 'string' ? x.temps_min.trim().replace(',', '.') : x.temps_min)
     if (origine === null && !titre) continue
     out.push({ origine, titre, difficulty: d >= 1 && d <= 5 ? d : undefined, minutes: Number.isFinite(m) && m > 0 ? Math.round(m * 2) / 2 : undefined })
   }

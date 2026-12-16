@@ -107,12 +107,15 @@ export function DdBoard({
               const d = got !== undefined ? byNo.get(got) : undefined
               const ok = done && mode === 'student' ? got !== undefined && (got === drop.choice || (byNo.get(got)?.text.trim() === byNo.get(drop.choice)?.text.trim() && byNo.get(got)?.group === group)) : null
               const can = mode === 'student' && !done
+              // La réponse attendue ne s'annonce qu'après une vraie tentative (onPlace) : l'aperçu sans corrigé,
+              // lui aussi « terminé » pour figer les étiquettes, ne doit pas la laisser lire au survol.
+              const reveal = done && !!onPlace
               return (
                 <div
                   key={drop.no}
                   className={'ddi-drop g' + group + (d ? ' filled' : '') + (ok === true ? ' ok' : ok === false ? ' bad' : '') + (can && heldGroup === group ? ' target' : '')}
                   style={{ left: drop.x, top: drop.y, width: size.w, height: size.h }}
-                  title={mode === 'edit' ? `Zone ${drop.no} : ${drop.label} (glisser pour déplacer)` : done ? 'Réponse attendue : ' + (byNo.get(drop.choice)?.text ?? '') : drop.label}
+                  title={mode === 'edit' ? `Zone ${drop.no} : ${drop.label} (glisser pour déplacer)` : reveal ? 'Réponse attendue : ' + (byNo.get(drop.choice)?.text ?? '') : drop.label}
                   onPointerDown={startMove(drop)}
                   onClick={() => {
                     if (!can || !onPlace) return
