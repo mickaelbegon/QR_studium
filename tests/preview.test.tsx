@@ -239,6 +239,14 @@ describe('QuestionPreview — sans corrigé (version étudiante imprimée)', () 
     expect(titles.join(' ')).not.toContain('Tête')
   })
 
+  // Régression : ces mêmes zones, vides, étaient marquées fausses (cadre rouge sur la copie imprimée).
+  it('glisser-déposer sur image : zones ni justes ni fausses sans corrigé', async () => {
+    const c = await show(Q.ddimage(), false)
+    await loadImage(c)
+    expect(c.querySelectorAll('.ddi-drop')).toHaveLength(2)
+    expect(c.querySelector('.ddi-drop.bad, .ddi-drop.ok')).toBeNull()
+  })
+
   it('composition : pas de rétroaction générale', async () => {
     const c = await show(Q.essay(), false)
     expectNoKey(c)

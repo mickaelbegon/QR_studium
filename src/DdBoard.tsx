@@ -105,11 +105,11 @@ export function DdBoard({
               const size = sizes.get(group) ?? { w: 60, h: 26 }
               const got = shown[drop.no]
               const d = got !== undefined ? byNo.get(got) : undefined
-              const ok = done && mode === 'student' ? got !== undefined && (got === drop.choice || (byNo.get(got)?.text.trim() === byNo.get(drop.choice)?.text.trim() && byNo.get(got)?.group === group)) : null
-              const can = mode === 'student' && !done
-              // La réponse attendue ne s'annonce qu'après une vraie tentative (onPlace) : l'aperçu sans corrigé,
-              // lui aussi « terminé » pour figer les étiquettes, ne doit pas la laisser lire au survol.
+              // La réponse attendue ne s'annonce et la zone ne se colore qu'après une vraie tentative (onPlace) :
+              // l'aperçu sans corrigé, lui aussi « terminé » pour figer les étiquettes, reste neutre (copie imprimée).
               const reveal = done && !!onPlace
+              const ok = reveal && mode === 'student' ? got !== undefined && (got === drop.choice || (byNo.get(got)?.text.trim() === byNo.get(drop.choice)?.text.trim() && byNo.get(got)?.group === group)) : null
+              const can = mode === 'student' && !done
               return (
                 <div
                   key={drop.no}
